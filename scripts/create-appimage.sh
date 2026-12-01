@@ -13,12 +13,13 @@ case $(native_arch) in
   arm64) host=aarch64; tool_hash=f0837e7448a0c1e4e650a93bb3e85802546e60654ef287576f46c71c126a9158 ;;
 esac
 case $arch in
-  x64) target=x86_64; runtime_hash=1cc49bcf1e2ccd593c379adb17c9f85a36d619088296504de95b1d06215aebbf ;;
-  arm64) target=aarch64; runtime_hash=7d5d772b7c32f0c84caf0a452a3072a5709027d7eac5856feb89a7a7a8881372 ;;
+  x64) target=x86_64; runtime_hash=617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46 ;;
+  arm64) target=aarch64; runtime_hash=9a72a744d221576c9347ec074243acc5c3c7568896b12714e0e82e9f0bf47900 ;;
 esac
 tool="$dist/appimagetool-1.9.1-$host"
 runtime="$dist/runtime-$target"
 download_verified "https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-$host.AppImage" "$tool" "$tool_hash"
+# Reviewed upstream build: AppImage/type2-runtime@fedfad51acc2860b2916a1eef32ba4a500ff31ef.
 # The continuous URL is mutable; the digest fails closed if upstream replaces it.
 download_verified "https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-$target" "$runtime" "$runtime_hash"
 chmod 755 "$tool"
