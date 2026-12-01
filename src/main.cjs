@@ -1,7 +1,7 @@
 const { app, BrowserWindow, Menu, session, dialog, shell } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
-const { WEB_PREFERENCES, isLinearURL, isExternalURL, windowSize } = require('./policy.cjs');
+const { WEB_PREFERENCES, browserUserAgent, isLinearURL, isExternalURL, windowSize } = require('./policy.cjs');
 
 const selfTest = process.argv.includes('--self-test');
 const smoke = process.argv.includes('--smoke-test');
@@ -64,6 +64,8 @@ function createWindow(url = 'https://linear.app/login') {
       fs.writeFileSync(statePath, JSON.stringify(win.getNormalBounds()), { mode: 0o600 });
     } catch (error) { console.error('Could not save window size:', error.message); }
   });
+  // Linear otherwise assumes its official desktop bridge exists and crashes.
+  win.webContents.setUserAgent(browserUserAgent(win.webContents.getUserAgent()));
   win.loadURL(url).catch(error => console.error('Page load failed:', error.message));
   return win;
 }
