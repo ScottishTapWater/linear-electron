@@ -2,7 +2,7 @@ const { app, BrowserWindow, ipcMain, session, nativeImage } = require('electron'
 const http = require('node:http');
 const path = require('node:path');
 const assert = require('node:assert/strict');
-const { WEB_PREFERENCES } = require('./policy.cjs');
+const { WEB_PREFERENCES, browserUserAgent } = require('./policy.cjs');
 module.exports = async () => {
   const icon = nativeImage.createFromPath(path.join(__dirname, '..', 'packaging', 'linear-electron.png'));
   assert.equal(icon.isEmpty(), false, 'Official app icon must be included and readable');
@@ -18,6 +18,7 @@ module.exports = async () => {
   const win = new BrowserWindow({ show: false, webPreferences: {
     ...WEB_PREFERENCES, preload: path.join(__dirname, 'test-preload.cjs'),
   } });
+  win.webContents.setUserAgent(browserUserAgent(win.webContents.getUserAgent()));
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   const sandbox = new Promise(resolve => {
     ipcMain.on('self-test-sandbox', (event, value) => {
@@ -28,6 +29,9 @@ module.exports = async () => {
     await win.loadURL(`http://127.0.0.1:${server.address().port}/`);
     assert.deepEqual(await sandbox, { sandboxed: true, isolated: true });
     const run = code => win.webContents.executeJavaScript(code, true);
+    const userAgent = await run('navigator.userAgent');
+    assert.ok(userAgent.includes(`Chrome/${process.versions.chrome}`));
+    assert.equal(userAgent.includes('Electron'), false, 'Linear must use its browser path without a desktop bridge');
     assert.equal(await run('typeof require'), 'undefined');
     assert.equal(await run('!!globalThis.process?.versions?.node'), false);
     assert.equal(await run('navigator.locks.request("test", () => true)'), true);
