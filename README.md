@@ -41,11 +41,15 @@ Screenshot: `.artifacts/email-smoke.png`. Run from your desktop session.
 - Sandboxed renderers, context isolation, no Node integration or preload bridge.
 - Only the exact HTTPS `linear.app` origin may navigate inside the app.
 - Other HTTP(S) destinations require confirmation before opening in your browser.
-- Other schemes and all permission requests are denied in this prototype.
+- Installed desktop entries advertise `linear://` links and pass them to the app.
+  Both `linear://workspace/...` and `linear://linear.app/...` links open on
+  startup or in an existing window.
+- App links load the equivalent HTTPS Linear page. Other schemes and all
+  permission requests are denied in this prototype.
 - Email login is the first target. Google/SSO flows and external-browser magic-link
   handoff are not implemented or verified; browser cookies are not shared.
 - Ctrl+Shift+N opens another window (while the app is focused); size is remembered.
-- No global shortcuts, automatic updater, protocol registration, or notification
+- No global shortcuts, automatic updater, or notification
   permissions yet. No remote debugging port is opened by the test.
 
 ## Arch packaging (not yet published)

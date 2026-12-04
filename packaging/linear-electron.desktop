@@ -2,8 +2,9 @@
 Type=Application
 Name=Linear (Electron)
 Comment=Unofficial Linear desktop app
-Exec=linear-electron
+Exec=linear-electron %u
 Icon=linear-electron
 Terminal=false
 Categories=Office;ProjectManagement;
+MimeType=x-scheme-handler/linear;
 StartupWMClass=linear-electron

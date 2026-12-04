@@ -28,6 +28,25 @@ function isExternalURL(value) {
   } catch { return false; }
 }
 
+function appLinkURL(value) {
+  if (isLinearURL(value)) return new URL(value).href;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== 'linear:' || url.username || url.password || url.port) return null;
+    // Linear's web client puts the workspace or route in the authority.
+    // Keep that component in the path, always on the fixed Linear origin.
+    const route = url.hostname === 'linear.app' ? url.pathname
+      : /^[a-zA-Z0-9][a-zA-Z0-9_-]*$/.test(url.hostname) ? `/${url.hostname}${url.pathname}` : null;
+    if (route === null || route.startsWith('//')) return null;
+    const target = `https://linear.app${route}${url.search}${url.hash}`;
+    return isLinearURL(target) ? target : null;
+  } catch { return null; }
+}
+
+function launchURL(argv) {
+  return argv.map(appLinkURL).find(Boolean) || null;
+}
+
 function windowSize(state = {}) {
   if (!state || typeof state !== 'object') state = {};
   return {
@@ -36,4 +55,4 @@ function windowSize(state = {}) {
   };
 }
 
-module.exports = { WEB_PREFERENCES, browserUserAgent, isLinearURL, isExternalURL, windowSize };
+module.exports = { WEB_PREFERENCES, browserUserAgent, isLinearURL, isExternalURL, appLinkURL, launchURL, windowSize };
