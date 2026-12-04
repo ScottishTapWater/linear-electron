@@ -1,7 +1,7 @@
 const { app, BrowserWindow, Menu, session, dialog, shell } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
-const { WEB_PREFERENCES, browserUserAgent, isLinearURL, isExternalURL, windowSize } = require('./policy.cjs');
+const { WEB_PREFERENCES, browserUserAgent, isLinearURL, isExternalURL, appLinkURL, launchURL, windowSize } = require('./policy.cjs');
 
 const selfTest = process.argv.includes('--self-test');
 const smoke = process.argv.includes('--smoke-test');
@@ -46,11 +46,17 @@ function createWindow(url = 'https://linear.app/login') {
   }
   for (const event of ['will-navigate', 'will-redirect']) {
     win.webContents.on(event, (e, target) => {
-      if (!isLinearURL(target)) { e.preventDefault(); void offerExternal(target); }
+      if (!isLinearURL(target)) {
+        e.preventDefault();
+        const link = appLinkURL(target);
+        if (link) win.loadURL(link).catch(error => console.error('Page load failed:', error.message));
+        else void offerExternal(target);
+      }
     });
   }
   win.webContents.setWindowOpenHandler(({ url: target }) => {
-    if (isLinearURL(target)) createWindow(target);
+    const link = appLinkURL(target);
+    if (link) createWindow(link);
     else void offerExternal(target);
     return { action: 'deny' };
   });
@@ -81,9 +87,14 @@ if (process.argv.includes('--profile-path')) {
     .then(() => app.exit(0)).catch(error => { console.error(error); app.exit(1); });
 } else if (!app.requestSingleInstanceLock()) app.quit();
 else {
-  app.on('second-instance', () => {
+  let initialURL = launchURL(process.argv) || 'https://linear.app/login';
+  app.on('second-instance', (_event, argv) => {
+    const link = launchURL(argv);
     const win = BrowserWindow.getAllWindows()[0];
-    if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); }
+    if (win) {
+      if (link) win.loadURL(link).catch(error => console.error('Page load failed:', error.message));
+      if (win.isMinimized()) win.restore(); win.show(); win.focus();
+    } else if (link) initialURL = link;
   });
   app.whenReady().then(async () => {
     // No implicit grants to remote content; optional desktop features can be
@@ -98,7 +109,7 @@ else {
       { role: 'editMenu' },
       { label: 'View', submenu: [{ role: 'reload' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { role: 'togglefullscreen' }] },
     ]));
-    const win = createWindow();
+    const win = createWindow(initialURL);
     if (smoke) {
       try { await require('./smoke.cjs')(win, root); app.exit(0); }
       catch (error) { console.error('SMOKE FAIL:', error.message); app.exit(1); }

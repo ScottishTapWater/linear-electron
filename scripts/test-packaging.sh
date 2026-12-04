@@ -3,6 +3,8 @@ set -euo pipefail
 # shellcheck source=scripts/common.sh
 source "$(dirname -- "${BASH_SOURCE[0]}")/common.sh"
 for script in "$LINEAR_ROOT"/scripts/*.sh; do bash -n "$script"; done
+grep -Fxq 'Exec=linear-electron %u' "$LINEAR_ROOT/packaging/linear-electron.desktop"
+grep -Fxq 'MimeType=x-scheme-handler/linear;' "$LINEAR_ROOT/packaging/linear-electron.desktop"
 if (check_version '1.2.3;id') 2>/dev/null; then die 'Version injection accepted'; fi
 if (check_arch aarch64) 2>/dev/null; then die 'Invalid architecture accepted'; fi
 test_dir=$(mktemp -d)
