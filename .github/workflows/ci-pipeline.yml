@@ -114,9 +114,44 @@ jobs:
             dist/aur/${{ matrix.variant }}/.SRCINFO
           include-hidden-files: true
           if-no-files-found: error
+  rpm-source:
+    name: Build shared Fedora source RPM
+    needs: build
+    runs-on: ubuntu-24.04
+    env:
+      VERSION: ${{ inputs.version || '0.0.0' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*64
+          merge-multiple: true
+          path: dist
+      - name: Build the source RPM with a non-native target as seen on COPR
+        run: |
+          bash scripts/generate-specfile.sh "$VERSION" > dist/linear-electron.spec
+          docker run --rm -v "$PWD/dist:/dist" -w /dist fedora:44 bash -ec '
+            dnf -y install rpm-build
+            rpmbuild -bs --target ppc64le --define "_sourcedir /dist" \
+              --define "_srcrpmdir /dist" linear-electron.spec
+            rpm -qp --requires ./*.src.rpm | grep -Fx desktop-file-utils
+          '
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rpm-spec
+          path: dist/linear-electron.spec
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rpm-source
+          path: dist/*.src.rpm
+          compression-level: 0
+          if-no-files-found: error
   rpm-packages:
     name: Fedora ${{ matrix.fedora }} RPM (${{ matrix.arch }})
-    needs: build
+    needs: rpm-source
     strategy:
       fail-fast: false
       matrix:
@@ -131,8 +166,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          pattern: release-*
-          merge-multiple: true
+          name: rpm-source
           path: dist
       - name: Build, install and test in native disposable Fedora container
         env:
@@ -148,13 +182,4 @@ jobs:
         with:
           name: rpm-results-fedora-${{ matrix.fedora }}-${{ matrix.arch }}
           path: dist/rpm-results/
-          if-no-files-found: error
-      - name: Generate publishable RPM spec
-        if: matrix.arch == 'x64' && matrix.fedora == '44'
-        run: bash scripts/generate-specfile.sh "$VERSION" > linear-electron.spec
-      - uses: actions/upload-artifact@v4
-        if: matrix.arch == 'x64' && matrix.fedora == '44'
-        with:
-          name: rpm-spec
-          path: linear-electron.spec
           if-no-files-found: error
