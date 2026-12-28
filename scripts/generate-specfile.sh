@@ -12,16 +12,12 @@ Summary:        Unofficial Electron wrapper for Linear
 License:        MIT AND BSD-3-Clause AND LicenseRef-Linear-Brand
 URL:            https://github.com/hughesjs/linear-electron
 
-%ifarch x86_64
-%global bundle_arch x64
+# COPR creates one source RPM for all targets, potentially on another architecture.
 Source0:        https://github.com/hughesjs/linear-electron/releases/download/v%{version}/linear-electron-x64-v%{version}.tar.gz
-%endif
-%ifarch aarch64
-%global bundle_arch arm64
-Source0:        https://github.com/hughesjs/linear-electron/releases/download/v%{version}/linear-electron-arm64-v%{version}.tar.gz
-%endif
+Source1:        https://github.com/hughesjs/linear-electron/releases/download/v%{version}/linear-electron-arm64-v%{version}.tar.gz
 
 ExclusiveArch:  x86_64 aarch64
+BuildRequires:  desktop-file-utils
 AutoReqProv:    no
 %global debug_package %{nil}
 %global __os_install_post %{nil}
@@ -51,7 +47,11 @@ WebKitGTK freezes during sign-in with the Tauri-based linear-desktop client.
 This project is not affiliated with or endorsed by Linear.
 
 %prep
-%setup -q -n linear-electron-%{bundle_arch}-v%{version}
+%ifarch aarch64
+%setup -q -T -b 1 -n linear-electron-arm64-v%{version}
+%else
+%setup -q -n linear-electron-x64-v%{version}
+%endif
 
 %build
 # The release archive contains the tested upstream Electron runtime.
