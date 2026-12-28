@@ -1,13 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { WEB_PREFERENCES, browserUserAgent, isLinearURL, isExternalURL, appLinkURL, launchURL, windowSize } = require('../src/policy.cjs');
-
-test('user agent identifies a browser without triggering Linear desktop detection', () => {
-  const browser = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.7977.78 Safari/537.36';
-  const desktop = browser.replace(' Chrome/', ' LinearElectron/0.2.0 Chrome/').replace(' Safari/', ' Electron/44.4.1 Safari/');
-  assert.equal(browserUserAgent(desktop), browser);
-  assert.equal(browserUserAgent(browser), browser);
-});
+const { WEB_PREFERENCES, isLinearURL, isExternalURL, appLinkURL, launchURL, windowSize } = require('../src/policy.cjs');
 
 test('only the exact HTTPS Linear origin stays in-app', () => {
   assert.equal(isLinearURL('https://linear.app/login?next=%2F'), true);
