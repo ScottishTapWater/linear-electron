@@ -1,7 +1,7 @@
 const { app, BrowserWindow, Menu, session, dialog, shell } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
-const { WEB_PREFERENCES, browserUserAgent, isLinearURL, isExternalURL, appLinkURL, launchURL, windowSize } = require('./policy.cjs');
+const { WEB_PREFERENCES, isLinearURL, isExternalURL, appLinkURL, launchURL, windowSize } = require('./policy.cjs');
 
 const selfTest = process.argv.includes('--self-test');
 const smoke = process.argv.includes('--smoke-test');
@@ -13,7 +13,8 @@ app.setPath('userData', (selfTest || smoke)
   : installed
   ? path.join(app.getPath('appData'), 'linear-electron')
   : path.join(root, smoke ? '.smoke-profile' : '.profile'));
-app.setName('Linear Electron');
+// Keep the lower-case package name. Linear detects its desktop client by
+// checking for both "Linear" and "Electron" in the user agent.
 app.enableSandbox();
 const statePath = path.join(app.getPath('userData'), 'window-state.json');
 
@@ -70,8 +71,6 @@ function createWindow(url = 'https://linear.app/login') {
       fs.writeFileSync(statePath, JSON.stringify(win.getNormalBounds()), { mode: 0o600 });
     } catch (error) { console.error('Could not save window size:', error.message); }
   });
-  // Linear otherwise assumes its official desktop bridge exists and crashes.
-  win.webContents.setUserAgent(browserUserAgent(win.webContents.getUserAgent()));
   win.loadURL(url).catch(error => console.error('Page load failed:', error.message));
   return win;
 }

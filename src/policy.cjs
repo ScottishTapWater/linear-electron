@@ -9,10 +9,6 @@ const WEB_PREFERENCES = Object.freeze({
   webviewTag: false,
 });
 
-function browserUserAgent(userAgent) {
-  return userAgent.replace(/ (?:LinearElectron|Electron)\/\S+/g, '');
-}
-
 function isLinearURL(value) {
   try {
     const url = new URL(value);
@@ -55,4 +51,4 @@ function windowSize(state = {}) {
   };
 }
 
-module.exports = { WEB_PREFERENCES, browserUserAgent, isLinearURL, isExternalURL, appLinkURL, launchURL, windowSize };
+module.exports = { WEB_PREFERENCES, isLinearURL, isExternalURL, appLinkURL, launchURL, windowSize };

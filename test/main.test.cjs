@@ -9,7 +9,7 @@ async function start(argv = []) {
   const windows = [];
   let ready;
   const app = Object.assign(new EventEmitter(), {
-    setPath() {}, getPath: () => '/tmp/linear-electron-fixture', setName() {}, enableSandbox() {},
+    setPath() {}, getPath: () => '/tmp/linear-electron-fixture', setName: test.mock.fn(), enableSandbox() {},
     requestSingleInstanceLock: () => true, quit() {}, whenReady: () => new Promise(resolve => { ready = resolve; }),
   });
   class BrowserWindow extends EventEmitter {
@@ -19,7 +19,7 @@ async function start(argv = []) {
       windows.push(this);
       this.urls = [];
       this.webContents = Object.assign(new EventEmitter(), {
-        setUserAgent() {}, getUserAgent: () => 'Chrome/123 Electron/44',
+        setUserAgent: test.mock.fn(),
         setWindowOpenHandler: handler => { this.openWindow = handler; },
       });
     }
@@ -40,6 +40,13 @@ async function start(argv = []) {
   });
   return { app, windows, ready: async () => { ready(); await Promise.resolve(); } };
 }
+
+test('login keeps the package name and native Electron user agent', async () => {
+  const fixture = await start();
+  await fixture.ready();
+  assert.equal(fixture.app.setName.mock.callCount(), 0);
+  assert.equal(fixture.windows[0].webContents.setUserAgent.mock.callCount(), 0);
+});
 
 test('cold launch opens the requested Linear page', async () => {
   const fixture = await start(['linear://linear.app/issue/ENG-123?view=activity#comment']);
